@@ -6,6 +6,7 @@ import queryvalidator.Impl.DeleteTableQueryValidator;
 import queryvalidator.Impl.InsertQueryValidator;
 import queryvalidator.Impl.SelectQueryValidator;
 import statements.CreateTableStatement;
+import statements.DeleteStatement;
 import statements.DeleteTableStatement;
 import statements.InsertStatement;
 import statements.SelectStatement;

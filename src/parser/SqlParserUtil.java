@@ -5,11 +5,11 @@ import java.util.List;
 import statements.Column;
 import statements.CreateTableStatement;
 import statements.DataType;
+import statements.DeleteStatement;
 import statements.DeleteTableStatement;
 import statements.InsertStatement;
 import statements.SelectStatement;
 import statements.Statement;
-import statements.DeleteStatement;
 
 public class SqlParserUtil {
 
@@ -121,39 +121,23 @@ public class SqlParserUtil {
 }
 
    //
-    private static DeleteTableStatement parseDeleteStatement(String sql) {
+    private static DeleteStatement parseDeleteStatement(String sql) {
 
-    sql = sql.trim();
+        sql = sql.trim();
 
-    String upper = sql.toUpperCase();
+        String upper = sql.toUpperCase();
 
-    int whereIndex = upper.indexOf("WHERE");
+        int whereIndex = upper.indexOf("WHERE");
 
-    String beforeWhere = sql.substring(0, whereIndex).trim();
-    String afterWhere = sql.substring(whereIndex + "WHERE".length()).trim();
+        String beforeWhere = sql.substring(0, whereIndex).trim();
+        String afterWhere = sql.substring(whereIndex + "WHERE".length()).trim();
 
-    String[] tokens = beforeWhere.split("\\s+");
+        String[] tokens = beforeWhere.split("\\s+");
 
-    String tableName = tokens[2];
+        String tableName = tokens[2];
 
-    // String[] conditionParts = afterWhere.split("="); 
-
-    // String columnName = conditionParts[0].trim();
-
-    // String value = conditionParts[1].trim();
-
-    // Object conditionValue;
-
-    // if (value.startsWith("'") && value.endsWith("'")) {
-    //     conditionValue = value.substring(1, value.length() - 1);
-    // } else {
-     //   conditionValue = Integer.parseInt(value); // for simplicity, 
-        // we assume condition value is always an integer. In real implementation, we should determine the data type and parse accordingly.
-   // }
-
-    return new DeleteStatement(
-            tableName , afterWhere);
-}
+       return new DeleteStatement(tableName , afterWhere) ;
+   }
 
 
     private static DeleteTableStatement parseDeleteTableStatement(String sql){

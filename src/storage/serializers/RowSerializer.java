@@ -75,15 +75,16 @@ public class RowSerializer {
 
 
     
-    public Map<String , Object> deserializeRow(ByteBuffer buffer , TableMetadata metadata){
+    public Map<String , Object[]> deserializeRow(ByteBuffer buffer , TableMetadata metadata){
         
-        Map<String , Object> map = new LinkedHashMap<>();
+        Map<String , Object[]> map = new LinkedHashMap<>();
 
 
           Column[] columns =   metadata.getColumns();
 
           for(Column c : columns){
-               map.put(c.getColumnName() , deserializeFromBuffer(buffer, c.getDataType()));
+              Object val = deserializeFromBuffer(buffer, c.getDataType());
+               map.put(c.getColumnName() , new Object[]{val , c.getDataType()});
           }
 
             return map;

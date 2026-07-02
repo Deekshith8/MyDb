@@ -8,6 +8,7 @@ import java.util.Map;
 import statements.Column;
 import statements.CreateTableStatement;
 import statements.DataType;
+import statements.DeleteStatement;
 import statements.DeleteTableStatement;
 import statements.InsertStatement;
 import statements.SelectStatement;
@@ -182,12 +183,11 @@ public class StorageServiceImpl implements StorageService {
 
         while(buffer.hasRemaining()){
           
-            Map<String , Object> map = rowSerializer.deserializeRow(buffer, s.getTableMetadata());
+            Map<String , Object[]> map = rowSerializer.deserializeRow(buffer, s.getTableMetadata());
 
-            for(Map.Entry e : map.entrySet()){
-
-                System.out.print(e.getKey() + " " + e.getValue().toString() + " ");
-
+           for (Map.Entry<String, Object[]> entry : map.entrySet()) {
+                Object val = entry.getValue()[0];
+                System.out.print(entry.getKey() + " " + val + " ");
             }
             System.out.println();
 
@@ -208,10 +208,113 @@ public class StorageServiceImpl implements StorageService {
 
        // read from file channel to buffer whole file 
 
-       // now deserialize each row and check if condition satifies and 
+        ByteBuffer buffer = fileManager.readFileInBuffer( s.getTableName() , s.getTableName() + DATA_FILE_PREFIX);
+   
+         
+        String str = s.getConditionColName();
 
-       // delete the row and end the buffer 
+        Object value = s.getConditionColValue();
 
+        
+        boolean found = false;
+
+         while(buffer.hasRemaining()){
+
+            int rowStart = buffer.position();
+
+          
+            Map<String , Object[]> map = rowSerializer.deserializeRow(buffer, s.getTableMetadata());
+
+            int rowEnd  = buffer.position();
+
+            for(Map.Entry<String, Object[]> entry : map.entrySet()){
+
+                System.out.print(entry.getKey() + " " + entry.getValue()[0].toString() + " ");
+
+                String col = (String) entry.getKey();
+
+                Object val = entry.getValue()[0];
+
+                DataType type = (DataType) entry.getValue()[1];
+
+                if(str.equalsIgnoreCase(col) && isSame(val, type , value)){
+                    // remove the row and move 
+                     int rowlen = rowEnd - rowStart;
+                     removeBytes(buffer, rowStart, rowlen);
+                      found = true;
+                     break;
+
+                }
+
+
+            }
+
+
+            System.out.println();
+
+
+        }
+
+
+        if(found){
+            // write the buffer back to file 
+            fileManager.createIfNotExistAndWriteContent(s.getTableName(), s.getTableName() + DATA_FILE_PREFIX, buffer);
+        }
+       
+
+    }
+
+    private boolean isSame(Object val , DataType type , Object value){
+        
+        switch(type){
+            case INT:
+                Integer i = (Integer)val;
+                Integer j = (Integer) value;
+                return i.equals(j);
+
+            case FLOAT:
+                Float f1 = (Float) val;
+                Float  f2= (Float) value;
+                return f1.equals(f2);
+            
+            case BOOLEAN:
+                Boolean b1 = (Boolean) val;
+                Boolean b2 = (Boolean)value;
+                return b1.equals(b2);
+
+            case STRING:   
+                String s1 = (String) val;
+                String s2 = (String) value;
+                return s1.equalsIgnoreCase(s2);
+                
+            default:
+                throw new RuntimeException("Invalid Datatype :" + type.name());    
+
+
+        }
+    }
+
+
+    public void removeBytes(ByteBuffer buffer, int start, int length) {
+
+        byte[] data = buffer.array();
+
+        int currentSize = buffer.limit();
+
+        // Shift remaining bytes to the left
+        System.arraycopy(
+                data,
+                start + length,          // Source
+                data,
+                start,                   // Destination
+                currentSize - (start + length)
+        );
+
+        // Reduce logical size of buffer
+        buffer.limit(currentSize - length);
+
+        // Reset for writing back to file
+        buffer.position(0);
     }
 
   

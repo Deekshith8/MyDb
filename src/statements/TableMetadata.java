@@ -18,5 +18,14 @@ public class TableMetadata {
         return columns;
     }
 
+    public Column getColumnByName(String columnName) {
+        for (Column column : columns) {
+            if (column.getColumnName().equalsIgnoreCase(columnName)) {
+                return column;
+            }
+        }
+        return null; // Return null if the column is not found
+    }
+
 
 }
