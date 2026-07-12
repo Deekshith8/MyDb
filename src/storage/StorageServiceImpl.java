@@ -1,10 +1,13 @@
 package storage;
 
 import fileStorage.FileManager;
+import fileStorage.PathsUtil;
+import fileStorage.model.FileHeader;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.util.List;
 import java.util.Map;
+import pages.PageManager;
 import statements.Column;
 import statements.CreateTableStatement;
 import statements.DataType;
@@ -27,10 +30,12 @@ public class StorageServiceImpl implements StorageService {
     private FileManager fileManager;
 
     private RowSerializer rowSerializer;
+    private PageManager pageManager;
 
     public StorageServiceImpl() {
         fileManager = new FileManager();
         this.rowSerializer = new RowSerializer();
+        this.pageManager = new PageManager();
     }
 
 
@@ -56,7 +61,7 @@ public class StorageServiceImpl implements StorageService {
     
      @Override
     public boolean tableExists(String tableName) {
-        return fileManager.dirExists(tableName);
+        return fileManager.dirExists(PathsUtil.getDataFilePath(tableName));
     }
 
 
@@ -103,13 +108,19 @@ public class StorageServiceImpl implements StorageService {
         String tableName = createTableStatement.getTableName();
 
         try{
-           fileManager.createdir( tableName);
+           fileManager.createdir(PathsUtil.getTableDirPath(tableName));
         } catch (Exception e) {
             throw new RuntimeException("Failed to create table: " + tableName, e);
         }
 
         try {
-            fileManager.createFile( tableName , tableName+ DATA_FILE_PREFIX);
+
+            FileHeader fileHeader = new FileHeader(0);
+
+            fileManager.createIfNotExistAndWriteContent(PathsUtil.getDataFilePath(tableName), fileHeader.toByteBuffer());
+
+            pageManager.createNewPage(tableName);
+
         } catch (Exception e) {
 
             // rollback for created directory 
@@ -122,24 +133,19 @@ public class StorageServiceImpl implements StorageService {
             // rollback for created directory and data file
             throw new RuntimeException("Failed to create metadata file for table: " + tableName, e);
         }
-       
 
-        // successfully created table dir , table_data and metadata file
     }
 
     
     private void insert(InsertStatement insertStatement ) {
-       
-      // write to file tablename , data file , StringBuilder ;
-      // for now we store everything as string ,in v1 we will change it to byet form 
+
         
       ByteBuffer buffer = rowSerializer.serialize(insertStatement, insertStatement.getTableMetadata());
       
       
       String tableName  = insertStatement.getTableName();
 
-      String dataFile = insertStatement.getTableName() + DATA_FILE_PREFIX;
-      fileManager.createIfNotExistAndWriteContent(tableName , dataFile, buffer);
+      fileManager.createIfNotExistAndWriteContent(PathsUtil.getDataFilePath(tableName), buffer);
 
     }
 
@@ -156,8 +162,6 @@ public class StorageServiceImpl implements StorageService {
     }
 
     private void createMetaDataFile(CreateTableStatement createTableStatement) {
-        // Implement the logic to create a metadata file for the table
-        // This could involve writing the table schema to a file in the table's directory
 
         String tableName = createTableStatement.getTableName();
 
@@ -170,7 +174,7 @@ public class StorageServiceImpl implements StorageService {
                            .append(NEW_LINE_STRING);
         }
         
-        fileManager.createIfNotExistAndWriteContent( tableName, tableName + METADATA_FILE_PREFIX, metadataContent.toString());
+        fileManager.createIfNotExistAndWriteContent( PathsUtil.getMetadataFilePath(tableName), metadataContent.toString());
     }
 
 
@@ -243,7 +247,6 @@ public class StorageServiceImpl implements StorageService {
                      removeBytes(buffer, rowStart, rowlen);
                       found = true;
                      break;
-
                 }
 
 
@@ -258,7 +261,7 @@ public class StorageServiceImpl implements StorageService {
 
         if(found){
             // write the buffer back to file 
-            fileManager.createIfNotExistAndWriteContent(s.getTableName(), s.getTableName() + DATA_FILE_PREFIX, buffer);
+            fileManager.createIfNotExistAndWriteContent(PathsUtil.getDataFilePath(s.getTableName()), buffer);
         }
        
 
